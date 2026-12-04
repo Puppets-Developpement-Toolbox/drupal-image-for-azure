@@ -34,7 +34,7 @@ steps:
       azureSubscription: ${{ parameters.subscription }}
       azureContainerRegistry: '{"loginServer":"${{ parameters.acr }}.azurecr.io", "id" : "/subscriptions/${{ parameters.acrSubscription }}/resourceGroups/${{ parameters.group }}/providers/Microsoft.ContainerRegistry/registries/${{ parameters.acr }}"}'
       dockerFile: config/dockerfiles/Dockerfile
-      additionalImageTags: ${{ parameters.commitHash }}
+      additionalImageTags: ${{ parameters.commitHash }}-$(Build.BuildId)
       imageName: ${{ parameters.image }}
       includeSourceTags: false
       includeLatestTag: true
@@ -51,7 +51,7 @@ steps:
       azureContainerRegistry: '{"loginServer":"${{ parameters.acr }}.azurecr.io", "id" : "/subscriptions/${{ parameters.acrSubscription }}/resourceGroups/${{ parameters.group }}/providers/Microsoft.ContainerRegistry/registries/${{ parameters.acr }}"}'
       action: "Push an image"
       imageName: ${{ parameters.image }}
-      additionalImageTags: ${{ parameters.commitHash }}
+      additionalImageTags: ${{ parameters.commitHash }}-$(Build.BuildId)
       includeSourceTags: false
       includeLatestTag: true
 
@@ -78,7 +78,7 @@ steps:
         az webapp config container set \
           --name ${{ parameters.appname }} \
           --resource-group ${{ parameters.group }} \
-          --container-image-name ${{ parameters.acr }}.azurecr.io/${{ parameters.image }}:${{ parameters.commitHash }} \
+          --container-image-name ${{ parameters.acr }}.azurecr.io/${{ parameters.image }}:${{ parameters.commitHash }}-$(Build.BuildId) \
           --container-registry-url https://${{ parameters.acr }}.azurecr.io \
           --slot staging
 
