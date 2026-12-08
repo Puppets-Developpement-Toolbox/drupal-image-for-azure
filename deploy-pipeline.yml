@@ -100,17 +100,26 @@ steps:
         check() { curl -A "Web Check" -sL --connect-timeout 3 -o /dev/null -w "%{http_code}" --head "$1"; }
 
         TRY=0
+        UP_MISS=0
         HTTPD=$(check "$URL/deploy.php?healthcheck")
         until [ "$HTTPD" = "200" ]; do
-          if [ "$(check "$URL")" = "200" ]; then
-            echo "Staging is up but deploy.php is missing (HTTP $HTTPD): APP_VERSION already deployed?"
+          ROOT=$(check "$URL")
+          echo "try $TRY: deploy.php=$HTTPD root=$ROOT"
+          # 000 = no connection, 502/503/504 = Azure container still starting.
+          # Any other answer means the app is up. If deploy.php still fails
+          # on 3 tries in a row while the app is up, it is really missing.
+          case "$ROOT" in
+            000|502|503|504) UP_MISS=0 ;;
+            *) UP_MISS=$((UP_MISS+1)) ;;
+          esac
+          if [ $UP_MISS -ge 3 ]; then
+            echo "Staging is up (HTTP $ROOT) but deploy.php is missing (HTTP $HTTPD): APP_VERSION already deployed?"
             exit 1
           fi
           if [ $TRY -gt 10 ]; then
             echo "Site not reachable"
             exit 1
           fi
-          printf '.'
           sleep 3
           HTTPD=$(check "$URL/deploy.php?healthcheck")
           TRY=$((TRY+1))
