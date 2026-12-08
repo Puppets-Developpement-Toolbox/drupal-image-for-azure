@@ -175,6 +175,13 @@ steps:
             curl -A "Web Check" -s --connect-timeout 3 -w "%{http_code}" --head -H @- -o /dev/null \
             "https://$HOST/deploy.php?healthcheck")
           [ "$HTTPD" = "200" ] && exit 0
+          # Site up mais deploy.php absent : image déjà déployée (redeploy du même APP_VERSION).
+          # Requête sans jeton : -L sans risque ici.
+          if [ "$HTTPD" != "403" ] && \
+             [ "$(curl -A "Web Check" -sL --connect-timeout 3 -w "%{http_code}" --head -o /dev/null "https://$HOST")" = "200" ]; then
+            echo "##vso[task.logissue type=error]Staging is up but deploy.php is missing (HTTP $HTTPD): APP_VERSION already deployed?" >&2
+            exit 1
+          fi
           printf '.'
           sleep 3
         done
