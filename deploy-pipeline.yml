@@ -96,16 +96,23 @@ steps:
     displayName: "wait for staging to be up"
     inputs:
       script: |
-        HTTPD=`curl -A "Web Check" -sL --connect-timeout 3 -w "%{http_code}\n" --head "https://${{ parameters.appname }}-staging.azurewebsites.net/deploy.php?healthcheck" -o /dev/null`
+        URL="https://${{ parameters.appname }}-staging.azurewebsites.net"
+        check() { curl -A "Web Check" -sL --connect-timeout 3 -o /dev/null -w "%{http_code}" --head "$1"; }
+
         TRY=0
-        until [ "$HTTPD" == "200" ]; do
+        HTTPD=$(check "$URL/deploy.php?healthcheck")
+        until [ "$HTTPD" = "200" ]; do
+          if [ "$(check "$URL")" = "200" ]; then
+            echo "Staging is up but deploy.php is missing (HTTP $HTTPD): APP_VERSION already deployed?"
+            exit 1
+          fi
           if [ $TRY -gt 10 ]; then
             echo "Site not reachable"
             exit 1
           fi
           printf '.'
           sleep 3
-          HTTPD=`curl -A "Web Check" -sL --connect-timeout 3 -w "%{http_code}\n" --head "https://${{ parameters.appname }}-staging.azurewebsites.net/deploy.php?healthcheck" -o /dev/null`
+          HTTPD=$(check "$URL/deploy.php?healthcheck")
           TRY=$((TRY+1))
         done
 
