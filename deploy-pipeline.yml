@@ -170,19 +170,27 @@ steps:
         esac
         # 12 essais espacés de 3 s. En-tête lu sur stdin : jeton hors de la liste des processus.
         # Pas de -L : curl renverrait X-Deploy-Token à l'hôte cible d'une redirection.
+        UP_MISS=0
         for TRY in $(seq 12); do
           HTTPD=$(printf 'X-Deploy-Token: %s\n' "$DEPLOY_TOKEN" | \
             curl -A "Web Check" -s --connect-timeout 3 -w "%{http_code}" --head -H @- -o /dev/null \
             "https://$HOST/deploy.php?healthcheck")
           [ "$HTTPD" = "200" ] && exit 0
-          # Site up mais deploy.php absent : image déjà déployée (redeploy du même APP_VERSION).
-          # Requête sans jeton : -L sans risque ici.
-          if [ "$HTTPD" != "403" ] && \
-             [ "$(curl -A "Web Check" -sL --connect-timeout 3 -w "%{http_code}" --head -o /dev/null "https://$HOST")" = "200" ]; then
-            echo "##vso[task.logissue type=error]Staging is up but deploy.php is missing (HTTP $HTTPD): APP_VERSION already deployed?" >&2
+          # Requête racine sans jeton : -L sans risque ici.
+          ROOT=$(curl -A "Web Check" -sL --connect-timeout 3 -w "%{http_code}" --head -o /dev/null "https://$HOST")
+          echo "try $TRY: deploy.php=$HTTPD root=$ROOT"
+          # 000 = pas de connexion, 502/503/504 = conteneur Azure en démarrage.
+          # 403 sur deploy.php = script présent mais jeton refusé (message en fin de boucle).
+          # Toute autre réponse racine = app up. Si deploy.php échoue 3 essais d'affilée
+          # avec l'app up, il est vraiment absent (redeploy du même APP_VERSION).
+          case "$HTTPD:$ROOT" in
+            403:*|*:000|*:502|*:503|*:504) UP_MISS=0 ;;
+            *) UP_MISS=$((UP_MISS+1)) ;;
+          esac
+          if [ $UP_MISS -ge 3 ]; then
+            echo "##vso[task.logissue type=error]Staging is up (HTTP $ROOT) but deploy.php is missing (HTTP $HTTPD): APP_VERSION already deployed?" >&2
             exit 1
           fi
-          printf '.'
           sleep 3
         done
         echo "Site not reachable (HTTP $HTTPD, 403 = jeton DEPLOY_TOKEN refusé)"
