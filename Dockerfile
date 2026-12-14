@@ -1,5 +1,5 @@
 # Digest pinned so Dependabot opens a PR each time the upstream tag is rebuilt (PHP/Debian/Drupal patches)
-FROM drupal:11-php8.4-apache-bookworm@sha256:e2bc9e391ab73d101b3c84ba995ff32a128ad22a78907f13d46b2e8c0cacf44c
+FROM drupal:11-php8.4-apache-bookworm@sha256:ae2cf9da8dd80d49456c59a3c081f98a8abf904fcee73a8abf633d3aa6ed625a
 
 # rm drupal
 RUN rm -rf /opt/drupal && mkdir /opt/drupal
