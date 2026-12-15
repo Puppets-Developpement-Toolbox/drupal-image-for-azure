@@ -20,9 +20,6 @@ parameters:
   - name: skipSteps
     type: string
     default: ''
-  - name: baseVersion
-    type: string
-    default: deploy-multistep-drupal11@sha256:ae63b184c54af114b5e36c43361df1c767ff8fcebcfcfbef9ba2692b1a7ee78e
   # Séquence deploy.php, dans l'ordre. slots : premier slot qui répond
   # « DEPLOY OK ». skip : nom à donner dans skipSteps (par défaut l'action).
   - name: deploySteps
@@ -75,7 +72,13 @@ steps:
           echo "##vso[task.logissue type=error]GITHUB_TOKEN is invalid or expired (GitHub API returned HTTP $HTTP_CODE)." >&2
           exit 1
         fi
-        BASE_IMAGE="ghcr.io/puppets-developpement-toolbox/drupal-azure-base:$BASE_VERSION"
+        # Base image (tag@digest) read from the Dockerfile, its only source:
+        # Dependabot updates the digest there.
+        BASE_IMAGE=$(sed -n 's/^FROM \(ghcr\.io[^ ]*drupal-azure-base[^ ]*\).*/\1/p' config/dockerfiles/Dockerfile)
+        if [ -z "$BASE_IMAGE" ]; then
+          echo "##vso[task.logissue type=error]Base image (drupal-azure-base) not found in config/dockerfiles/Dockerfile." >&2
+          exit 1
+        fi
         COMPOSER_CACHE="${AGENT_WORKFOLDER:-$HOME}/.cache/composer-build"
         mkdir -p "$COMPOSER_CACHE"
         # Passed by name only: keeps the token out of the process list.
