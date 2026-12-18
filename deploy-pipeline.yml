@@ -1,4 +1,4 @@
-# v20261215 deploy-multistep-drupal11
+# v20261218 deploy-multistep-drupal11
 
 parameters:
   - name: group
@@ -91,7 +91,7 @@ steps:
           -e COMPOSER_CACHE_DIR=/tmp/composer-cache \
           -e COMPOSER_AUTH \
           "$BASE_IMAGE" \
-          install --no-dev -o --no-progress --prefer-dist
+          install --no-dev -o --no-progress --prefer-dist --ignore-platform-reqs
 
   - task: Docker@0
     displayName: Build
