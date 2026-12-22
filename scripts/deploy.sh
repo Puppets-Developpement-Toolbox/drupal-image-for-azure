@@ -11,11 +11,6 @@ fi
 ACTION=$1
 SITE=$2
 
-case "$ACTION" in
-  maint0|maint1|dump|updb|cim|localupd|cr|ver|rm) ;;
-  *) echo "Unknown action: $ACTION"; exit 1 ;;
-esac
-
 BASEPATH=/opt/drupal
 
 # Without site, drush targets the default site.
