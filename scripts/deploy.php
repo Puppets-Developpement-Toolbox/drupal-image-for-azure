@@ -46,9 +46,19 @@ function run($cmd)
 
 $cmd = ["drupal-deploy"];
 if(!empty($_GET['action'])){
-    $get = $_GET['action'];
-    if(in_array($get, ['maint0', 'maint1', 'dump', 'updb', 'cim', 'localupd', 'cr', 'ver', 'rm'])){
-        $cmd[] = $get;
+    $action = $_GET['action'];
+    if(!is_string($action) || !preg_match('/^[a-z0-9][a-z0-9.-]*$/D', $action)){
+        throw new Exception("Invalid action");
+    }
+    $cmd[] = $action;
+    // Site facultatif : le domaine est passé en argument à drupal-deploy
+    // (tableau Process, pas de shell), après validation stricte.
+    if(isset($_GET['site'])){
+        $site = $_GET['site'];
+        if(!is_string($site) || !preg_match('/^[a-z0-9][a-z0-9.-]*$/D', $site)){
+            throw new Exception("Invalid site");
+        }
+        $cmd[] = $site;
     }
 }
 
