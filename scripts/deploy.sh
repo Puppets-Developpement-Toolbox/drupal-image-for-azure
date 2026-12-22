@@ -2,22 +2,32 @@
 
 set -e
 
-if [ "$#" -ne 1 ]; then
-  echo "Usage: ./deploy.sh <arg>"
-  echo "Deployment split from arg"
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+  echo "Usage: ./deploy.sh <action> [site]"
+  echo "Deployment split by action, on one site (domain) if given"
   exit 1
 fi
 
 ACTION=$1
+SITE=$2
 
 BASEPATH=/opt/drupal
 
+# Without site, drush targets the default site.
+drush_site() {
+  if [ -n "$SITE" ]; then
+    drush-www --uri "$SITE" "$@"
+  else
+    drush-www "$@"
+  fi
+}
+
 if [ "$ACTION" = "maint1" ]; then
-    drush-www maint:set 1
+    drush_site maint:set 1
 fi
 if [ "$ACTION" = "dump" ]; then
     # Pour éviter le timeout de Azure
-    drush-www sql:dump --gzip --result-file=$BASEPATH/storage/premep.sql --structure-tables-list=cache,cache_* &
+    drush_site sql:dump --gzip --result-file=$BASEPATH/storage/premep${SITE:+-$SITE}.sql --structure-tables-list=cache,cache_* &
     DRUSH_PID=$!
 
     # Keepalive pendant que drush tourne évite le timeout
@@ -30,13 +40,13 @@ if [ "$ACTION" = "dump" ]; then
     wait $DRUSH_PID
 fi
 if [ "$ACTION" = "updb" ]; then
-    drush-www updatedb
+    drush_site updatedb
 fi
 if [ "$ACTION" = "cim" ]; then
-    drush-www config:import -y
+    drush_site config:import -y
 fi
 if [ "$ACTION" = "localupd" ]; then
-    drush-www locale:update &
+    drush_site locale:update &
     DRUSH_PID=$!
     while kill -0 $DRUSH_PID 2>/dev/null; do
         echo "... locale update running"
@@ -45,10 +55,10 @@ if [ "$ACTION" = "localupd" ]; then
     wait $DRUSH_PID
 fi
 if [ "$ACTION" = "maint0" ]; then
-    drush-www maint:set 0
+    drush_site maint:set 0
 fi
 if [ "$ACTION" = "cr" ]; then
-    drush-www cache:rebuild
+    drush_site cache:rebuild
 fi
 
 if [ "$ACTION" = "rm" ]; then
